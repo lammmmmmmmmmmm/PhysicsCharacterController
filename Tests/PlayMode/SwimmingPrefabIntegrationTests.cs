@@ -19,6 +19,7 @@ namespace PhysicsCharacterController.Tests.PlayMode
 {
     public sealed class SwimmingPrefabIntegrationTests
     {
+        private const string SWIMMING_TEST_CONFIG_GUID = "133cad6852657564ead9a327aa648a25";
         private const float TEST_POOL_ROOT_HEIGHT_METERS = 1000f;
         private const float EXIT_RECOVERY_SPEED_METERS_PER_SECOND = 4f;
         private const int MAXIMUM_EXIT_RECOVERY_FIXED_STEPS = 40;
@@ -46,7 +47,9 @@ namespace PhysicsCharacterController.Tests.PlayMode
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            SwimmingTestAssetConfigSO configSO = Resources.Load<SwimmingTestAssetConfigSO>("SwimmingTestAssetConfigSO");
+            string configPath = UnityEditor.AssetDatabase.GUIDToAssetPath(SWIMMING_TEST_CONFIG_GUID);
+            SwimmingTestAssetConfigSO configSO = UnityEditor.AssetDatabase.LoadAssetAtPath<SwimmingTestAssetConfigSO>(configPath);
+            Assert.That(configSO, Is.Not.Null, $"Missing swimming test config with GUID {SWIMMING_TEST_CONFIG_GUID}.");
             _playerPrefabHandle = Addressables.LoadAssetAsync<GameObject>(configSO.PlayerPrefab.RuntimeKey);
             _poolPrefabHandle = Addressables.LoadAssetAsync<GameObject>(configSO.SwimmingPoolPrefab.RuntimeKey);
             yield return _playerPrefabHandle;

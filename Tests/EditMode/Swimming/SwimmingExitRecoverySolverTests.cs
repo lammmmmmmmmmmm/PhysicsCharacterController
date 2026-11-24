@@ -103,6 +103,22 @@ namespace PhysicsCharacterController.Tests
         }
 
         [Test]
+        public void TrySelectNearestPosition_CandidateExactlyAtMaximumDistance_IsAccepted()
+        {
+            Vector3[] candidatePositions = { Vector3.right * 2f };
+
+            bool hasNearestPosition = _solver.TrySelectNearestPosition(
+                Vector3.zero,
+                candidatePositions,
+                candidatePositions.Length,
+                maximumDistanceMeters: 2f,
+                out Vector3 nearestPosition);
+
+            Assert.That(hasNearestPosition, Is.True);
+            Assert.That(nearestPosition, Is.EqualTo(candidatePositions[0]).Using(Vector3ComparerWithEqualsOperator.Instance));
+        }
+
+        [Test]
         public void TrySelectNearestPosition_OnlyCandidateBeyondMaximumDistance_ReturnsFalse()
         {
             Vector3[] candidatePositions = { Vector3.right * 2.01f };
