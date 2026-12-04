@@ -167,10 +167,11 @@ namespace PhysicsCharacterController
         private Vector3 CalculateAdditiveVelocity(Vector3 baseVelocity)
         {
             Vector3 totalAdditive = Vector3.zero;
+            Vector3 currentVelocityMetersPerSecond = _rigidbody.linearVelocity;
 
             foreach (var modifier in _velocityModifiers)
             {
-                totalAdditive += modifier.GetVelocityContribution(_rigidbody.linearVelocity, baseVelocity);
+                totalAdditive += modifier.GetVelocityContribution(currentVelocityMetersPerSecond, baseVelocity);
             }
 
             return totalAdditive;

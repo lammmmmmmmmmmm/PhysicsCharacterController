@@ -92,16 +92,13 @@ namespace PhysicsCharacterController
                 _secondsSinceSteepContact += Time.fixedDeltaTime;
             }
 
-            // Interpolation and solver contact slop must not preserve the riser after the feet clear it.
-            float physicsFeetYMeters = _colliderShape.CalculateWorldBounds().min.y +
-                _rigidbody.position.y - _rigidbody.transform.position.y;
-            float minimumWallContactYMeters = physicsFeetYMeters + _colliderShape.PhysicsCollider.contactOffset;
-            if (_steepContactPointMeters.y <= minimumWallContactYMeters)
+            _isSteepContactRemembered = _secondsSinceSteepContact <= WALL_CONTACT_MEMORY_SECONDS;
+            if (_isSteepContactRemembered && IsRememberedContactBelowFeet())
             {
                 _secondsSinceSteepContact = float.PositiveInfinity;
+                _isSteepContactRemembered = false;
             }
 
-            _isSteepContactRemembered = _secondsSinceSteepContact <= WALL_CONTACT_MEMORY_SECONDS;
             if (_isSteepContactRemembered)
             {
                 IsTouchingWall = true;
@@ -160,6 +157,14 @@ namespace PhysicsCharacterController
         #endregion
 
         #region Private Methods
+
+        private bool IsRememberedContactBelowFeet()
+        {
+            // Interpolation and solver contact slop must not preserve the riser after the feet clear it.
+            float physicsFeetYMeters = _colliderShape.CalculateWorldBounds().min.y
+                + _rigidbody.position.y - _rigidbody.transform.position.y;
+            return _steepContactPointMeters.y <= physicsFeetYMeters + _colliderShape.PhysicsCollider.contactOffset;
+        }
 
         private bool WillReachProactiveWall(Vector3 desiredVelocityMetersPerSecond)
         {

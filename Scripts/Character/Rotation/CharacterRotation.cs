@@ -32,13 +32,15 @@ namespace PhysicsCharacterController
 
         public void RotateTowardsDirection(Vector3 worldDirection, float deltaSeconds)
         {
-            if (!_yawSolver.TryResolveHorizontalFacingRotation(worldDirection, _characterRigidbody.rotation, out Quaternion targetRotation))
+            Quaternion currentRotation = _characterRigidbody.rotation;
+            if (!_yawSolver.TryResolveHorizontalFacingRotation(worldDirection, currentRotation, out Quaternion targetRotation))
             {
                 return;
             }
 
             float maximumTurnDegrees = _turnSpeedDegreesPerSecond * deltaSeconds;
-            Quaternion nextRotation = _yawSolver.RotateTowards(_characterRigidbody.rotation, targetRotation, maximumTurnDegrees);
+            Quaternion nextRotation = _yawSolver.RotateTowards(currentRotation, targetRotation, maximumTurnDegrees);
+            if (currentRotation.Equals(nextRotation)) return;
             _characterRigidbody.MoveRotation(nextRotation);
         }
 
