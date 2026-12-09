@@ -57,12 +57,25 @@ namespace PhysicsCharacterController
 
 			_diveAction.action.started -= StartDivingWhenRequested;
 			_diveAction.action.canceled -= StopDivingWhenRequested;
+			Flight.CancelRequest();
 			InvokeDive(false);
 		}
 
 		#endregion
 
 		#region Public Methods
+
+		public override float GetFlightVerticalInput()
+		{
+			if (!isActiveAndEnabled || !AreNormalActionsEnabled)
+			{
+				return 0f;
+			}
+
+			int ascend = _jumpAction.action.IsPressed() ? 1 : 0;
+			int descend = _diveAction.action.IsPressed() ? 1 : 0;
+			return ascend - descend;
+		}
 
 		public override Vector2 GetMoveInput()
 		{
@@ -125,7 +138,7 @@ namespace PhysicsCharacterController
 
 		private void JumpWhenRequested(InputAction.CallbackContext context)
 		{
-			if (_enableJump && AreNormalActionsEnabled)
+			if (_enableJump && AreNormalActionsEnabled && !Flight.TryConsumeJumpPress(context.time))
 			{
 				InvokeJumpPressed();
 			}

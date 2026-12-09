@@ -6,6 +6,7 @@ namespace PhysicsCharacterController.CharacterStateMachine.States
     {
         public readonly CharacterTerrestrialState Terrestrial;
         public readonly CharacterSwimmingState Swimming;
+        public readonly CharacterFlyingState Flying;
 
         private readonly CharacterStateContext _context;
 
@@ -15,6 +16,7 @@ namespace PhysicsCharacterController.CharacterStateMachine.States
             _context = context;
             Terrestrial = new CharacterTerrestrialState(machine, this, context);
             Swimming = new CharacterSwimmingState(machine, this, context);
+            Flying = new CharacterFlyingState(machine, this, context);
         }
 
         protected override State GetInitialState()

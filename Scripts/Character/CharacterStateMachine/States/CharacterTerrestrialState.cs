@@ -24,9 +24,15 @@ namespace PhysicsCharacterController.CharacterStateMachine.States
 
         protected override State GetTransition()
         {
+            var root = (CharacterRootState)Parent;
+            if (_context.Input.Flight.IsRequested)
+            {
+                return root.Flying;
+            }
+
             _context.SwimmingMovement.RefreshWaterSurfaceJumpReentrySuppression();
             return _context.SwimmingMovement.CanEnterSwimming
-                ? ((CharacterRootState)Parent).Swimming
+                ? root.Swimming
                 : null;
         }
 

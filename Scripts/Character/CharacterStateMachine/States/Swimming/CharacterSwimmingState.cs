@@ -38,6 +38,17 @@ namespace PhysicsCharacterController.CharacterStateMachine.States
 
         protected override State GetTransition()
         {
+            var root = (CharacterRootState)Parent;
+            if (_context.Input.Flight.IsRequested)
+            {
+                if (_context.SwimmingMovement.TryExitUnderwater())
+                {
+                    return root.Flying;
+                }
+
+                _context.Input.Flight.CancelRequest();
+            }
+
             bool isGroundedInShallowWater = _context.IsGroundedInShallowWater;
             bool shouldContinueShallowWaterRecovery = _isShallowWaterExitRecoveryActive && _context.SwimmingMovement.IsTerrestrialExitRecoveryActive;
             bool shouldExitSwimming = !_context.WaterSensor.IsSufficientlyImmersed
@@ -57,7 +68,7 @@ namespace PhysicsCharacterController.CharacterStateMachine.States
                 return null;
             }
 
-            return ((CharacterRootState)Parent).Terrestrial;
+            return root.Terrestrial;
         }
 
         protected override void OnEnter()

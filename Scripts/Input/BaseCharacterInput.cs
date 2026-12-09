@@ -25,11 +25,13 @@ namespace PhysicsCharacterController
 		public bool AreWaterSurfaceJumpsEnabled { get; private set; }
 		public bool IsSprintRequested { get; private set; }
 		public bool IsDiveRequested { get; private set; }
+		public CharacterFlight Flight { get; } = new();
 
 		public abstract Vector2 GetMoveInput();
 		public abstract float GetMoveAngle();
 		public virtual bool SupportsDiving => true;
 		public virtual bool UsesWorldSpaceSwimDirection => false;
+		public virtual float GetFlightVerticalInput() => 0f;
 		public Vector3 HorizontalMoveDirection => Quaternion.Euler(0f, GetMoveAngle(), 0f) * Vector3.forward;
 
 		#region Public Methods
@@ -46,6 +48,7 @@ namespace PhysicsCharacterController
 			AreNormalActionsEnabled = areEnabled;
 			if (!areEnabled)
 			{
+				Flight.ResetJumpGesture();
 				InvokeMoveStop();
 				InvokeSprint(false);
 				InvokeCrouch(false);

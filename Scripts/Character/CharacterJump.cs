@@ -72,6 +72,12 @@ namespace PhysicsCharacterController
 
         #region Public Methods
 
+        public void CancelJump()
+        {
+            IsJumpInProgress = false;
+            ResetAllPendingJumpRequests();
+        }
+
         public bool TryExecuteWaterSurfaceJump()
         {
             if (!_hasWaterSurfaceJumpRequested)

@@ -30,6 +30,13 @@ namespace PhysicsCharacterController
 
         public float VerticalVelocity => _rigidbody.linearVelocity.y;
 
+        public void SetVerticalVelocity(float speedMetersPerSecond)
+        {
+            Vector3 velocityMetersPerSecond = _rigidbody.linearVelocity;
+            velocityMetersPerSecond.y = speedMetersPerSecond;
+            _rigidbody.linearVelocity = velocityMetersPerSecond;
+        }
+
         public void ApplyGravity()
         {
             Vector3 gravity = CalculateBaseGravity();

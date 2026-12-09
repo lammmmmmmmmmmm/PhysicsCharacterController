@@ -95,7 +95,9 @@ namespace PhysicsCharacterController
             _locomotionAnimationSpeedBlend.UpdateSpeed(MeasuredPlanarSpeedMetersPerSecond, deltaSeconds, _idleAnimationBlendSeconds);
         }
 
-        public void MoveWithInput()
+        public void MoveWithInput() => MoveWithInput(canResolveSteps: true);
+
+        internal void MoveWithInput(bool canResolveSteps)
         {
             float targetSpeed = CalculateTargetSpeed();
             float combinedMultiplier = GetCombinedSpeedMultiplier();
@@ -103,7 +105,7 @@ namespace PhysicsCharacterController
 
             _commandedSpeedMetersPerSecond = Mathf.MoveTowards(_commandedSpeedMetersPerSecond, targetSpeed, _acceleration * Time.fixedDeltaTime);
 
-            ApplyMovementVelocity();
+            ApplyMovementVelocity(canResolveSteps);
         }
 
         public void Decelerate()
@@ -134,16 +136,19 @@ namespace PhysicsCharacterController
             return combinedMultiplier;
         }
 
-        private void ApplyMovementVelocity()
+        private void ApplyMovementVelocity(bool canResolveSteps)
         {
             Vector3 baseMovementVelocity = CalculateBaseVelocity();
-            Vector3 stepVelocityMetersPerSecond = baseMovementVelocity;
-            stepVelocityMetersPerSecond.y = _rigidbody.linearVelocity.y;
-            foreach (IMovementStepResolver stepResolver in _stepResolvers)
+            if (canResolveSteps)
             {
-                if (stepResolver.TryApplyStep(stepVelocityMetersPerSecond, Time.fixedDeltaTime))
+                Vector3 stepVelocityMetersPerSecond = baseMovementVelocity;
+                stepVelocityMetersPerSecond.y = _rigidbody.linearVelocity.y;
+                foreach (IMovementStepResolver stepResolver in _stepResolvers)
                 {
-                    return;
+                    if (stepResolver.TryApplyStep(stepVelocityMetersPerSecond, Time.fixedDeltaTime))
+                    {
+                        return;
+                    }
                 }
             }
 
