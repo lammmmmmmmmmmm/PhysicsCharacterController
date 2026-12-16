@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace PhysicsCharacterController
 {
@@ -14,7 +13,6 @@ namespace PhysicsCharacterController
         [Header("Configuration")]
         [SerializeField] private LayerMask _groundMask = Physics.DefaultRaycastLayers;
         [Tooltip("Maximum ledge height in meters. Full blocks must remain above this limit.")]
-        [FormerlySerializedAs("_maxStepHeight")]
         [SerializeField, Min(0f)] private float _maxStepHeightMeters = 0.6f;
         [Tooltip("Clearance in meters maintained along the tested movement path.")]
         [SerializeField, Min(0.001f)] private float _skinWidthMeters = 0.01f;

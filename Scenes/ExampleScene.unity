@@ -4711,6 +4711,7 @@ MonoBehaviour:
     m_Bits: 1
   _input: {fileID: 1042393910}
   _slopeChecker: {fileID: 0}
+  _checkIntervalSeconds: 0
   _debug: 0
   _debugForwardDirection: {x: 0, y: 0, z: 1}
 --- !u!114 &1042393903
@@ -4728,10 +4729,8 @@ MonoBehaviour:
   _groundMask:
     serializedVersion: 2
     m_Bits: 8
-  _stepCheckerThreshold: 0.6
-  _maxStepHeight: 0.7
-  _stepUpSpeedMetersPerSecond: 1.5
-  _input: {fileID: 1042393910}
+  _maxStepHeightMeters: 0.7
+  _skinWidthMeters: 0.01
   _groundChecker: {fileID: 0}
   _characterJump: {fileID: 0}
 --- !u!114 &1042393904
@@ -4766,7 +4765,6 @@ MonoBehaviour:
   _characterMove: {fileID: 1042393898}
   _characterCrouch: {fileID: 1042393897}
   _groundChecker: {fileID: 1042393904}
-  _stepChecker: {fileID: 1042393903}
   _minimumVerticalSpeedToLightLandEvent: 5
   _onLightLand:
     m_PersistentCalls:
@@ -4925,6 +4923,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _seeker: {fileID: 1042393909}
   _nextWaypointDistance: 1.5
+  _stoppingDistanceMeters: 0.3
+  _pathEndpointToleranceMeters: 0.75
+  _avoidance: {fileID: 0}
 --- !u!114 &1042393911
 MonoBehaviour:
   m_ObjectHideFlags: 0
