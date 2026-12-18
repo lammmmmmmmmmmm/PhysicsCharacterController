@@ -26,6 +26,11 @@ namespace PhysicsCharacterController
 		private Vector2 _currentInputVector;
 		private Vector2 _input;
 
+		/// <summary>
+		/// Whether the player turned the camera this frame. Aim assist backs off while this is true.
+		/// </summary>
+		public bool HasPlayerLookInput { get; private set; }
+
 		private void Awake()
 		{
 			CacheOrbitalFollow();
@@ -36,10 +41,13 @@ namespace PhysicsCharacterController
 			bool canReadCameraInput = UnityEngine.Device.Application.isMobilePlatform || _lockCursor.IsCursorLocked;
 			if (!canReadCameraInput)
 			{
+				HasPlayerLookInput = false;
 				return;
 			}
 
-			_input += _cameraActionReference.action.ReadValue<Vector2>() * _mouseSensitivity * new Vector2(0.01f, 0.001f);
+			Vector2 lookInput = _cameraActionReference.action.ReadValue<Vector2>();
+			HasPlayerLookInput = lookInput != Vector2.zero;
+			_input += lookInput * _mouseSensitivity * new Vector2(0.01f, 0.001f);
 
 			if (_input.y > 1f) _input.y = 1f;
 			else if (_input.y < 0f) _input.y = 0f;
