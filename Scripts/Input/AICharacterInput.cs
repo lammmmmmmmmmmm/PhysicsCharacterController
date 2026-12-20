@@ -21,6 +21,7 @@ namespace PhysicsCharacterController
         private int _currentWaypointIndex;
         private ulong _requestVersion;
         private Vector3 _destinationMeters;
+        private Vector3 _pathDestinationMeters;
         private Vector3 _waypointMeters;
         private Func<float> _getNavigationHeightMeters;
         private Func<Path, bool> _isPathUsable;
@@ -42,6 +43,8 @@ namespace PhysicsCharacterController
             }
         }
         public NavigationStatus Status { get; private set; }
+        /// <summary>A path is being calculated. The character may still be moving along an earlier one, see <see cref="RedirectTo"/>.</summary>
+        public bool IsPathPending => _requestedPath != null;
         // Preserve the legacy idle/completed flag; Status distinguishes failure from arrival.
         public bool HasReachedDestination => Status != NavigationStatus.Pending && Status != NavigationStatus.Moving;
         public Vector3 CurrentTargetPositionMeters => _destinationMeters;
@@ -118,6 +121,7 @@ namespace PhysicsCharacterController
             SetDestination(targetPosition, _stoppingDistanceMeters);
         }
 
+        /// <summary>Stops, then sets off once the path to the destination is calculated. See <see cref="RedirectTo"/> to keep moving meanwhile.</summary>
         public void SetDestination(Vector3 positionMeters, float stoppingDistanceMeters)
         {
             Stop();
@@ -134,11 +138,32 @@ namespace PhysicsCharacterController
                 return;
             }
             Status = NavigationStatus.Pending;
-            var request = new PathRequest(this, _requestVersion);
-            _requestedPath = ABPath.Construct(NavigationPositionMeters, positionMeters, null);
-            _requestedPath.Claim(this);
-            // Seeker callbacks run after endpoint projection and the other path modifiers.
-            _seeker.StartPath(_requestedPath, request.AcceptPath);
+            RequestPathToDestination();
+        }
+
+        /// <summary>Changes the destination or refreshes the path without pausing: the current path is followed until the new one replaces it.</summary>
+        /// <remarks>
+        /// Characters that repath on a game-time interval need this. Stopping for every refresh costs them whole frames of movement, and once
+        /// one sped-up frame spans the interval they never move at all.
+        /// </remarks>
+        public void RedirectTo(Vector3 positionMeters, float stoppingDistanceMeters)
+        {
+            if (_currentPath == null)
+            {
+                SetDestination(positionMeters, stoppingDistanceMeters);
+                return;
+            }
+
+            CancelPendingPath();
+            _destinationMeters = positionMeters;
+            _stoppingDistanceMeters = Mathf.Max(0.01f, stoppingDistanceMeters);
+            if (IsAtDestination())
+            {
+                CompleteMovement();
+                return;
+            }
+
+            RequestPathToDestination();
         }
 
         public void Stop()
@@ -156,6 +181,23 @@ namespace PhysicsCharacterController
         #endregion
 
         #region Private Methods
+
+        private void RequestPathToDestination()
+        {
+            var request = new PathRequest(this, _requestVersion);
+            _requestedPath = ABPath.Construct(NavigationPositionMeters, _destinationMeters, null);
+            _requestedPath.Claim(this);
+            // Seeker callbacks run after endpoint projection and the other path modifiers.
+            _seeker.StartPath(_requestedPath, request.AcceptPath);
+        }
+
+        private void CompleteMovement()
+        {
+            CancelPendingPath();
+            ReleasePath();
+            Status = NavigationStatus.Arrived;
+            InvokeMoveStop();
+        }
 
         private void CancelPendingPath()
         {
@@ -178,7 +220,9 @@ namespace PhysicsCharacterController
             if (!path.error && _isPathUsable != null && !_isPathUsable(path))
             {
                 path.Release(this);
+                ReleasePath();
                 Status = NavigationStatus.Unreachable;
+                InvokeMoveStop();
                 return;
             }
 
@@ -200,14 +244,32 @@ namespace PhysicsCharacterController
                 Debug.LogWarning($"AI destination {_destinationMeters} is unreachable: {failure}", this);
                 return;
             }
+            bool isAlreadyMoving = _currentPath != null;
             // Transfer the pending request's claim to the active path without returning it to the pool.
             ReleasePath();
             _currentPath = path;
-            _currentWaypointIndex = 0;
-            _waypointMeters = path.vectorPath[0];
+            _pathDestinationMeters = _destinationMeters;
+            _currentWaypointIndex = isAlreadyMoving && HasLeftPathStart(path) ? 1 : 0;
+            _waypointMeters = path.vectorPath[_currentWaypointIndex];
             Status = NavigationStatus.Moving;
             AdvanceWaypoint();
-            if (Status == NavigationStatus.Moving && AreNormalActionsEnabled) InvokeMoveStart(Vector2.one);
+            if (!isAlreadyMoving && Status == NavigationStatus.Moving && AreNormalActionsEnabled) InvokeMoveStart(Vector2.one);
+        }
+
+        // The path starts where it was requested. A character that kept moving since then would turn around to touch that point first.
+        private bool HasLeftPathStart(Path path)
+        {
+            if (path.vectorPath.Count < 2)
+            {
+                return false;
+            }
+
+            Vector3 startMeters = path.vectorPath[0];
+            Vector3 outgoingDirection = path.vectorPath[1] - startMeters;
+            Vector3 offsetFromStartMeters = transform.position - startMeters;
+            outgoingDirection.y = 0f;
+            offsetFromStartMeters.y = 0f;
+            return Vector3.Dot(offsetFromStartMeters, outgoingDirection) > 0f;
         }
 
         private void AdvanceWaypoint()
@@ -219,10 +281,7 @@ namespace PhysicsCharacterController
 
             if (IsAtDestination())
             {
-                CancelPendingPath();
-                ReleasePath();
-                Status = NavigationStatus.Arrived;
-                InvokeMoveStop();
+                CompleteMovement();
                 return;
             }
 
@@ -235,7 +294,7 @@ namespace PhysicsCharacterController
                 _currentWaypointIndex++;
             }
             _waypointMeters = _currentWaypointIndex == _currentPath.vectorPath.Count - 1
-                ? _destinationMeters : _currentPath.vectorPath[_currentWaypointIndex];
+                ? _pathDestinationMeters : _currentPath.vectorPath[_currentWaypointIndex];
         }
 
         // Avoidance can hold the character off a waypoint (another agent may stand on it), so a waypoint also counts as

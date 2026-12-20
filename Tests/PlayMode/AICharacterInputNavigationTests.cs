@@ -124,6 +124,77 @@ namespace PhysicsCharacterController.Tests.PlayMode
             LogAssert.NoUnexpectedReceived();
         }
 
+        [Test]
+        public void RedirectTo_WhileMoving_KeepsMovingAlongTheCurrentPathUntilTheNewOneArrives()
+        {
+            _input.SetDestination(new Vector3(18f, 0f, 2f), 0.3f);
+            _seeker.GetCurrentPath().BlockUntilCalculated();
+            float currentMoveAngleDegrees = _input.GetMoveAngle();
+            Vector3 newDestinationMeters = new Vector3(2f, 0f, 18f);
+
+            _input.RedirectTo(newDestinationMeters, 0.3f);
+
+            Assert.That(_input.IsPathPending, Is.True);
+            Assert.That(_input.Status, Is.EqualTo(NavigationStatus.Moving));
+            Assert.That(_input.GetMoveInput(), Is.EqualTo(Vector2.one));
+            Assert.That(_input.GetMoveAngle(), Is.EqualTo(currentMoveAngleDegrees).Within(0.01f));
+
+            _seeker.GetCurrentPath().BlockUntilCalculated();
+
+            Assert.That(_input.IsPathPending, Is.False);
+            Assert.That(_input.Status, Is.EqualTo(NavigationStatus.Moving));
+            Assert.That(_input.CurrentTargetPositionMeters, Is.EqualTo(newDestinationMeters));
+            Assert.That(_input.GetMoveAngle(), Is.Not.EqualTo(currentMoveAngleDegrees).Within(1f));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void RedirectTo_AfterMovingPastTheRequestPoint_DoesNotTurnBackToIt()
+        {
+            Vector3 destinationMeters = new Vector3(18f, 0f, 2f);
+            _input.SetDestination(destinationMeters, 0.3f);
+            _seeker.GetCurrentPath().BlockUntilCalculated();
+            Vector3 travelDirection = (destinationMeters - _input.transform.position).normalized;
+            travelDirection.y = 0f;
+
+            _input.RedirectTo(destinationMeters, 0.3f);
+            _input.transform.position += travelDirection * 2f;
+            _seeker.GetCurrentPath().BlockUntilCalculated();
+
+            Vector3 moveDirection = Quaternion.Euler(0f, _input.GetMoveAngle(), 0f) * Vector3.forward;
+            Assert.That(Vector3.Dot(moveDirection, travelDirection), Is.GreaterThan(0.9f));
+        }
+
+        [Test]
+        public void RedirectTo_AnUnreachableDestination_StopsInsteadOfFinishingTheOldPath()
+        {
+            _input.SetDestination(new Vector3(18f, 0f, 2f), 0.3f);
+            _seeker.GetCurrentPath().BlockUntilCalculated();
+            LogAssert.Expect(LogType.Warning, new Regex("AI destination .* is unreachable: .+"));
+
+            _input.RedirectTo(new Vector3(1000f, 0f, 2f), 0.3f);
+            _seeker.GetCurrentPath().BlockUntilCalculated();
+
+            Assert.That(_input.Status, Is.EqualTo(NavigationStatus.Unreachable));
+            Assert.That(_input.GetMoveInput(), Is.EqualTo(Vector2.zero));
+        }
+
+        [Test]
+        public void Stop_WhileRedirecting_DiscardsBothPaths()
+        {
+            _input.SetDestination(new Vector3(18f, 0f, 2f), 0.3f);
+            _seeker.GetCurrentPath().BlockUntilCalculated();
+            _input.RedirectTo(new Vector3(2f, 0f, 18f), 0.3f);
+            Path pendingPath = _seeker.GetCurrentPath();
+            LogAssert.Expect(LogType.Log, "Discarded a superseded AI path result.");
+
+            _input.Stop();
+            pendingPath.BlockUntilCalculated();
+
+            Assert.That(_input.Status, Is.EqualTo(NavigationStatus.Stopped));
+            Assert.That(_input.GetMoveInput(), Is.EqualTo(Vector2.zero));
+        }
+
         [UnityTest]
         public IEnumerator ReachingDestination_StopsMovementAtRequestedHorizontalPosition()
         {
