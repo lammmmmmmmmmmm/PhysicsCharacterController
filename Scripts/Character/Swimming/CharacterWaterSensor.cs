@@ -53,7 +53,12 @@ namespace PhysicsCharacterController
 
         public void SetSimulationCheckIntervalSeconds(float intervalSeconds)
         {
-            _sampling.SetIntervalSeconds(intervalSeconds, (GetInstanceID() & 255) / 256f);
+#if UNITY_6000_4_OR_NEWER
+            int samplingHash = GetEntityId().GetHashCode();
+#else
+            int samplingHash = GetInstanceID();
+#endif
+            _sampling.SetIntervalSeconds(intervalSeconds, (samplingHash & 255) / 256f);
         }
 
         public void SetAdditionalWaterQueries(IReadOnlyList<ICharacterWaterQuery> waterQueries)
