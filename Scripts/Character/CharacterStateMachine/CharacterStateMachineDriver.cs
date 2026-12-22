@@ -47,6 +47,7 @@ namespace PhysicsCharacterController.CharacterStateMachine
         private CharacterRootState _root;
         private string _lastStatePath;
 
+        public CharacterWaterSensor WaterSensor => _waterSensor;
         public bool IsSwimming => _root != null && _root.ActiveChild == _root.Swimming;
         public event Action<bool> OnSwimmingStateChanged;
 

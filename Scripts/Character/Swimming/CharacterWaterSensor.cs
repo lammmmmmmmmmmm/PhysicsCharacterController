@@ -6,7 +6,7 @@ namespace PhysicsCharacterController
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CharacterColliderShape))]
-    public sealed class CharacterWaterSensor : MonoBehaviour, ICharacterPhysicsSensor
+    public sealed class CharacterWaterSensor : MonoBehaviour, ICharacterPhysicsSensor, IVelocityModifier
     {
         private const int MAX_WATER_OVERLAP_COUNT = 16;
 
@@ -22,6 +22,8 @@ namespace PhysicsCharacterController
         private IReadOnlyList<ICharacterWaterQuery> _additionalWaterQueries = Array.Empty<ICharacterWaterQuery>();
         private readonly PhysicsCheckSampling _sampling = new();
 
+        public ICharacterWaterMotion Motion { get; private set; }
+        public Bounds CharacterBoundsMeters => _characterColliderShape.CalculateWorldBounds();
         public bool HasWaterVolume { get; private set; }
         public bool IsSufficientlyImmersed { get; private set; }
         public bool IsSwimmingEntryThresholdReached => HasWaterVolume && Immersion01 >= _settingsSO.EnterSwimmingImmersion01;
@@ -41,6 +43,7 @@ namespace PhysicsCharacterController
         private void OnDisable()
         {
             _sampling.Reset();
+            Motion = null;
             HasWaterVolume = false;
             WaterSurfaceHeightMeters = 0f;
             IsSufficientlyImmersed = false;
@@ -50,6 +53,12 @@ namespace PhysicsCharacterController
         #endregion
 
         #region Public Methods
+
+        public Vector3 GetVelocityContribution(Vector3 currentVelocity, Vector3 desiredMovement)
+        {
+            if (Motion == null || IsSufficientlyImmersed) return Vector3.zero;
+            return Motion.GetWadingDriftMetersPerSecond(CharacterBoundsMeters);
+        }
 
         public void SetSimulationCheckIntervalSeconds(float intervalSeconds)
         {
@@ -83,6 +92,7 @@ namespace PhysicsCharacterController
 
         private void RefreshWaterState()
         {
+            Motion = null;
             WaterVolume selectedVolume = SelectHighestWaterVolume();
             float selectedSurfaceHeightMeters = selectedVolume != null ? selectedVolume.SurfaceHeightMeters : float.NegativeInfinity;
             // The upright collider is disabled while diving; Collider.bounds would become empty.
@@ -91,7 +101,9 @@ namespace PhysicsCharacterController
             {
                 if (_additionalWaterQueries[index].TryGetSurfaceHeight(characterBoundsMeters, out float surfaceHeightMeters))
                 {
-                    selectedSurfaceHeightMeters = Mathf.Max(selectedSurfaceHeightMeters, surfaceHeightMeters);
+                    if (surfaceHeightMeters <= selectedSurfaceHeightMeters) continue;
+                    selectedSurfaceHeightMeters = surfaceHeightMeters;
+                    Motion = _additionalWaterQueries[index] as ICharacterWaterMotion;
                 }
             }
 
@@ -116,6 +128,7 @@ namespace PhysicsCharacterController
 
         private WaterVolume SelectHighestWaterVolume()
         {
+            Motion = null;
             WaterVolume selectedVolume = null;
             float selectedSurfaceHeightMeters = float.NegativeInfinity;
 

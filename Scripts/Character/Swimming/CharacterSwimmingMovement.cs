@@ -342,12 +342,13 @@ namespace PhysicsCharacterController
         private void ApplyTargetVelocity(Vector3 targetVelocity, float fixedDeltaTime)
         {
             Vector3 currentVelocity = _rigidbody.linearVelocity;
-            Vector3 velocity = _motionSolver.MoveVelocity(
-                currentVelocity,
-                targetVelocity,
-                _settingsSO.AccelerationMetersPerSecondSquared,
-                _settingsSO.DecelerationMetersPerSecondSquared,
-                fixedDeltaTime);
+            var motion = _waterSensor.Motion;
+            Vector3 velocity = motion != null
+                ? motion.CalculateVelocity(_waterSensor.CharacterBoundsMeters, currentVelocity,
+                    targetVelocity / ResolveRequestedSpeedMetersPerSecond(),
+                    targetVelocity.y, _input.IsSprintRequested, fixedDeltaTime)
+                : _motionSolver.MoveVelocity(currentVelocity, targetVelocity, _settingsSO.AccelerationMetersPerSecondSquared,
+                    _settingsSO.DecelerationMetersPerSecondSquared, fixedDeltaTime);
 
             if (_isEntryVerticalVelocityDampingActive)
             {
