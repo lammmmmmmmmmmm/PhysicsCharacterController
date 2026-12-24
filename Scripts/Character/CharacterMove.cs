@@ -25,6 +25,7 @@ namespace PhysicsCharacterController
         [SerializeField] private Rigidbody _rigidbody;
 
         private IMovementModifier[] _speedModifiers;
+        private IMovementSpeedLimit[] _speedLimits;
         private IVelocityModifier[] _velocityModifiers;
         private IMovementStepResolver[] _stepResolvers;
 
@@ -48,6 +49,7 @@ namespace PhysicsCharacterController
         private void Awake()
         {
             _speedModifiers = GetComponents<IMovementModifier>();
+            _speedLimits = GetComponents<IMovementSpeedLimit>();
             _velocityModifiers = GetComponents<IVelocityModifier>();
             _stepResolvers = GetComponents<IMovementStepResolver>();
         }
@@ -101,7 +103,7 @@ namespace PhysicsCharacterController
         {
             float targetSpeed = CalculateTargetSpeed();
             float combinedMultiplier = GetCombinedSpeedMultiplier();
-            targetSpeed *= combinedMultiplier;
+            targetSpeed = LimitSpeed(targetSpeed * combinedMultiplier);
 
             _commandedSpeedMetersPerSecond = Mathf.MoveTowards(_commandedSpeedMetersPerSecond, targetSpeed, _acceleration * Time.fixedDeltaTime);
 
@@ -134,6 +136,16 @@ namespace PhysicsCharacterController
             }
 
             return combinedMultiplier;
+        }
+
+        private float LimitSpeed(float speedMetersPerSecond)
+        {
+            foreach (IMovementSpeedLimit limit in _speedLimits)
+            {
+                speedMetersPerSecond = Mathf.Min(speedMetersPerSecond, limit.GetMaximumSpeedMetersPerSecond(_isSprinting));
+            }
+
+            return speedMetersPerSecond;
         }
 
         private void ApplyMovementVelocity(bool canResolveSteps)

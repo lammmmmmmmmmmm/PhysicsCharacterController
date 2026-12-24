@@ -147,6 +147,29 @@ namespace PhysicsCharacterController.Tests.PlayMode
         }
 
         [Test]
+        public async Task WadingInAdditionalWater_CapsSpeedAndDampsFalling()
+        {
+            PlaceCharacter(new Vector3(20f, _testPoolSurfaceHeightMeters - 2f, 0f));
+            CharacterWaterSensor sensor = _underwaterCollider.GetComponent<CharacterWaterSensor>();
+            ICharacterWaterQuery query = Substitute.For<ICharacterWaterQuery, ICharacterWaterMotion>();
+            var motion = (ICharacterWaterMotion)query;
+            motion.ShallowDepthMeters.Returns(0.1f);
+            motion.GetMaximumWadingSpeedMetersPerSecond(Arg.Any<bool>()).Returns(1.5f);
+            motion.DampWadingVerticalSpeed(Arg.Any<float>(), Arg.Any<float>()).Returns(call => call.ArgAt<float>(0) * 0.5f);
+            _querySurfaceHeightMeters = _underwaterCollider.GetComponent<CharacterColliderShape>().CalculateWorldBounds().min.y + 0.3f;
+            query.TryGetSurfaceHeight(Arg.Any<Bounds>(), out Arg.Any<float>()).Returns(ReadQuerySurfaceHeight);
+            Assert.That(sensor.GetMaximumSpeedMetersPerSecond(false), Is.EqualTo(float.PositiveInfinity));
+            sensor.SetAdditionalWaterQueries(new[] { query });
+
+            await UniTask.WaitForFixedUpdate();
+            await UniTask.WaitForFixedUpdate();
+
+            Assert.That(sensor.IsSufficientlyImmersed, Is.False);
+            Assert.That(sensor.GetMaximumSpeedMetersPerSecond(false), Is.EqualTo(1.5f));
+            Assert.That(sensor.GetVelocityContribution(Vector3.down * 4f, Vector3.zero).y, Is.EqualTo(2f).Within(0.001f));
+        }
+
+        [Test]
         public void DisabledUprightCollider_PreservesCalculatedBoundsWhileDiving()
         {
             CharacterColliderShape shape = _underwaterCollider.GetComponent<CharacterColliderShape>();

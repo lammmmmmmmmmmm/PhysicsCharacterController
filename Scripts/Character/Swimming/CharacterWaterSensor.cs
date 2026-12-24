@@ -6,7 +6,7 @@ namespace PhysicsCharacterController
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CharacterColliderShape))]
-    public sealed class CharacterWaterSensor : MonoBehaviour, ICharacterPhysicsSensor, IVelocityModifier
+    public sealed class CharacterWaterSensor : MonoBehaviour, ICharacterPhysicsSensor, IVelocityModifier, IMovementSpeedLimit
     {
         private const int MAX_WATER_OVERLAP_COUNT = 16;
 
@@ -29,6 +29,9 @@ namespace PhysicsCharacterController
         public bool IsSwimmingEntryThresholdReached => HasWaterVolume && Immersion01 >= _settingsSO.EnterSwimmingImmersion01;
         public float Immersion01 { get; private set; }
         public float WaterSurfaceHeightMeters { get; private set; }
+
+        private bool IsWading => Motion != null && !IsSufficientlyImmersed;
+        private bool IsWadingDeep => IsWading && WaterSurfaceHeightMeters - CharacterBoundsMeters.min.y > Motion.ShallowDepthMeters;
 
         #region Unity Lifecycle
 
@@ -56,9 +59,16 @@ namespace PhysicsCharacterController
 
         public Vector3 GetVelocityContribution(Vector3 currentVelocity, Vector3 desiredMovement)
         {
-            if (Motion == null || IsSufficientlyImmersed) return Vector3.zero;
-            return Motion.GetWadingDriftMetersPerSecond(CharacterBoundsMeters);
+            if (!IsWading) return Vector3.zero;
+
+            Vector3 contribution = Motion.GetWadingDriftMetersPerSecond(CharacterBoundsMeters);
+            if (IsWadingDeep)
+                contribution.y += Motion.DampWadingVerticalSpeed(currentVelocity.y, Time.fixedDeltaTime) - currentVelocity.y;
+            return contribution;
         }
+
+        public float GetMaximumSpeedMetersPerSecond(bool isSprinting) =>
+            IsWading ? Motion.GetMaximumWadingSpeedMetersPerSecond(isSprinting) : float.PositiveInfinity;
 
         public void SetSimulationCheckIntervalSeconds(float intervalSeconds)
         {
