@@ -16,6 +16,9 @@ namespace PhysicsCharacterController.Tests.PlayMode
         private const string BOX_PREFAB_GUID = "8293cc18259c08447a639333d385fdcc";
         private const string CAPSULE_PREFAB_GUID = "173a1bb4e62b8ef4a971f0a9d7ee9983";
         private const string ONE_METER_LEDGE_PREFAB_GUID = "b6e62afdc98b2e149bcd7670d42c36b5";
+
+        /// <summary>Game time advances this much every rendered frame, so tests don't sit through movement in real time.</summary>
+        private const float GAME_SECONDS_PER_FRAME = 1f / 60f;
         private static readonly Vector3 TEST_ORIGIN_METERS = new(2000f, 1000f, 2000f);
 
         private readonly List<GameObject> _objects = new();
@@ -31,11 +34,13 @@ namespace PhysicsCharacterController.Tests.PlayMode
         public void SetUp()
         {
             _container = new ContainerBuilder().Build();
+            Time.captureDeltaTime = GAME_SECONDS_PER_FRAME;
         }
 
         [TearDown]
         public void TearDown()
         {
+            Time.captureDeltaTime = 0f;
             Object.DestroyImmediate(_character);
             _container.Dispose();
             foreach (GameObject testObject in _objects)

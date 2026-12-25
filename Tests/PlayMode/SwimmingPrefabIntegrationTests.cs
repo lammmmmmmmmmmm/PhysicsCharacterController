@@ -24,6 +24,9 @@ namespace PhysicsCharacterController.Tests.PlayMode
         private const float EXIT_RECOVERY_SPEED_METERS_PER_SECOND = 4f;
         private const int MAXIMUM_EXIT_RECOVERY_FIXED_STEPS = 40;
 
+        /// <summary>Game time advances this much every rendered frame, so tests don't sit through movement in real time.</summary>
+        private const float GAME_SECONDS_PER_FRAME = 1f / 60f;
+
         private readonly InputTestFixture _inputFixture = new InputTestFixture();
         private IObjectResolver _container;
         private AsyncOperationHandle<GameObject> _playerPrefabHandle;
@@ -74,6 +77,7 @@ namespace PhysicsCharacterController.Tests.PlayMode
                 // Keep collider-only tests clear of the currently open gameplay scene.
                 PlaceCharacter(new Vector3(0f, _testPoolSurfaceHeightMeters + 5f, 0f));
                 FindProductionInputAndSettings();
+                Time.captureDeltaTime = GAME_SECONDS_PER_FRAME;
             }
             catch
             {
@@ -85,6 +89,8 @@ namespace PhysicsCharacterController.Tests.PlayMode
         [TearDown]
         public void TearDown()
         {
+            Time.captureDeltaTime = 0f;
+
             // The fixture replaced the editor's real input devices; if it is not torn down they are lost until the editor restarts.
             try
             {
